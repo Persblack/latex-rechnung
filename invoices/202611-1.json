@@ -1,0 +1,43 @@
+{
+  "profileKey": "rico-kleinstadt",
+  "design": "classic",
+  "invoiceDate": "30.11.2026",
+  "payDate": "14.12.2026",
+  "invoiceReference": "202611-1",
+  "invoiceSalutation": "Sehr geehrte Damen und Herren,",
+  "invoiceText": "für die Lieferung vom 25.11.2026 stellen wir Ihnen folgende Ware in Rechnung.",
+  "invoiceEnclosures": "",
+  "invoiceClosing": "Mit freundlichen Grüßen",
+  "signatureName": "Rico Klatte",
+  "customerCompany": "Augenblick Laden \u0026 Café",
+  "customerName": "",
+  "customerStreet": "Spitalgasse 1",
+  "customerZIP": "89601",
+  "customerCity": "Schelklingen",
+  "projectTitle": "Kaffeelieferung vom 25.11.2026",
+  "serviceDateNote": "Lieferdatum: 25.11.2026",
+  "useVat": true,
+  "hideQR": false,
+  "language": "de",
+  "decimalSeparator": "comma",
+  "paymentMode": "transfer",
+  "cashPaidDate": "",
+  "clauses": [
+    "retention_of_title"
+  ],
+  "bankAccountId": "kleinstadt",
+  "items": [
+    {
+      "description": "Kaffee Dark Intense, geröstet",
+      "unitPrice": "24.90",
+      "quantity": "20",
+      "vatRate": "7",
+      "unit": "kg",
+      "note": "",
+      "discountValue": "",
+      "discountKind": "percent"
+    }
+  ],
+  "offsetLabel": "",
+  "offsetAmount": ""
+}
