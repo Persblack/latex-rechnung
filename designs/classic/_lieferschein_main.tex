@@ -49,7 +49,7 @@
 		 \ifdefempty{\vatID}{}{\ifEnglish VAT ID\else USt-IdNr.\fi & \vatID \\}
 		 \\
 		 \ifEnglish Delivery Note No.\else Lieferschein-Nr.\fi & \invoiceReference \\
-		 \multicolumn{2}{r}{\scriptsize\ifEnglish Service date equals invoice date.\else Leistungsdatum entspricht dem Rechnungsdatum.\fi}
+		 \multicolumn{2}{r}{\scriptsize\ifHasServiceDateNote\serviceDateNote\else\ifEnglish Service date equals invoice date.\else Leistungsdatum entspricht dem Rechnungsdatum.\fi\fi}
 	\end{tabular}
    }%
 }

@@ -9,7 +9,7 @@
 \textbf{Bezeichnung} & \textbf{Menge} \\
 \hline
 {{- range .Items}}
-{{.Description}} & {{.Quantity}} \\
+{{.Description}} & {{.Quantity}}{{if .Unit}} {{.Unit}}{{end}} \\
 {{- end}}
 \hline
 \end{tabular}}
