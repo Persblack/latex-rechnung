@@ -18,8 +18,8 @@ func TestItemDescriptionNote(t *testing.T) {
 			`Kaffee\FeeNote{Arabica, 100 \% Bio}`},
 		{"note after vat label", LineItem{Description: "Kaffee", VatRate: "7", Note: "Bio"}, true,
 			`Kaffee (7\% MwSt.)\FeeNote{Bio}`},
-		{"newlines collapse", LineItem{Description: "Kaffee", Note: "Zeile 1\nZeile 2"}, false,
-			`Kaffee\FeeNote{Zeile 1 Zeile 2}`},
+		{"newline starts a sub-line", LineItem{Description: "Kaffee", Note: "Zeile 1\n\n Zeile  2 "}, false,
+			`Kaffee\FeeNote{Zeile 1\FeeBreak Zeile 2}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

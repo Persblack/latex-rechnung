@@ -135,6 +135,7 @@ type InvoiceRequest struct {
 	CustomerStreet    string     `json:"customerStreet"`
 	CustomerZIP       string     `json:"customerZIP"`
 	CustomerCity      string     `json:"customerCity"`
+	CustomerNumber    string     `json:"customerNumber"` // optional; only the lexware design prints it ("Kundennr.")
 	ProjectTitle      string     `json:"projectTitle"`
 	ServiceDateNote   string     `json:"serviceDateNote"` // §14 Abs. 4 Nr. 6 UStG: overrides the default "service date = invoice date" line when the actual Leistungszeitraum differs (e.g. a backdated/retroactive invoice)
 	UseVat            bool       `json:"useVat"`
@@ -188,6 +189,7 @@ type TemplateData struct {
 	CustomerStreet    string
 	CustomerZIP       string
 	CustomerCity      string
+	CustomerNumber    string
 	ProjectTitle      string
 	ServiceDateNote   string
 	Items             []LineItem
@@ -1342,6 +1344,7 @@ func buildDocument(req InvoiceRequest, p *Profile, cfg docConfig, designKey, doc
 		CustomerStreet:    latexEscape(req.CustomerStreet),
 		CustomerZIP:       latexEscape(req.CustomerZIP),
 		CustomerCity:      latexEscape(req.CustomerCity),
+		CustomerNumber:    latexEscape(req.CustomerNumber),
 		ProjectTitle:      latexEscape(req.ProjectTitle),
 		ServiceDateNote:   latexEscape(req.ServiceDateNote),
 		Items:             escapedItems,
@@ -1388,6 +1391,13 @@ func buildDocument(req InvoiceRequest, p *Profile, cfg docConfig, designKey, doc
 	}
 	if err := renderTemplate(tmpDir, cfg.itemsOut, cfg.itemsTmpl, data); err != nil {
 		return "", cleanup, err
+	}
+	// Delivery notes get the structured \Fee items too, so a design can lay
+	// out its own Lieferschein table (lexware) instead of the fixed snippet.
+	if cfg.itemsOut != "_invoice.tex" {
+		if err := renderTemplate(tmpDir, "_invoice.tex", "templates/_invoice.tex.tmpl", data); err != nil {
+			return "", cleanup, err
+		}
 	}
 
 	// Run pdflatex twice so cross-references resolve correctly.
@@ -1492,10 +1502,17 @@ func itemDescription(item LineItem, showVatLabel bool) string {
 	if showVatLabel && item.VatRate != "" {
 		desc += ` (` + item.VatRate + `\% MwSt.)`
 	}
-	// ponytail: newlines collapse to spaces — LaTeX wraps the note anyway.
-	// Add \newline mapping if multi-paragraph notes are ever wanted.
-	if note := strings.Join(strings.Fields(item.Note), " "); note != "" {
-		desc += `\FeeNote{` + latexEscape(note) + `}`
+	// Each line of the note becomes its own sub-line (\FeeBreak, defined
+	// protected in _data.tex so the designs' \edef row builders keep it);
+	// runs of spaces inside a line collapse.
+	var lines []string
+	for _, l := range strings.Split(item.Note, "\n") {
+		if l = strings.Join(strings.Fields(l), " "); l != "" {
+			lines = append(lines, latexEscape(l))
+		}
+	}
+	if len(lines) > 0 {
+		desc += `\FeeNote{` + strings.Join(lines, `\FeeBreak `) + `}`
 	}
 	return desc
 }

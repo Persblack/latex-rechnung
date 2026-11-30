@@ -1,0 +1,5 @@
+{
+  "name": "Lexware",
+  "description": "Nachbau des Lexware-Office-Layouts der Roastery (RE0044, LS0011): Logo links, Titel + Rechnungsdaten rechts, Tabelle mit Rahmen über die volle Satzbreite, Girocode-Kasten, dreispaltige Fußzeile. Kundennr. aus customerNumber, Lieferdatum aus serviceDateNote (sonst Rechnungsdatum). Nur Deutsch.",
+  "supports": ["invoice", "lieferschein"]
+}

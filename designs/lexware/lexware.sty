@@ -1,0 +1,129 @@
+% =============================================================
+%  LEXWARE DESIGN -- Nachbau des Lexware-Office-Standardlayouts
+%  Vorlage: Kleinstadt Roastery RE0044 / LS0011 (Lexware-PDF).
+%  Alle Maße per pdftotext -bbox aus dem Original gemessen
+%  (mm von links oben). Arial -> Helvetica (metrisch gleich).
+%  Fließtext 10 pt, Titel 14 pt, Rücksendezeile/Fußzeile 7,8 pt.
+%  Satzspiegel 25..190 mm; Tabelle über die volle Breite.
+% =============================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{lexware}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[ngerman]{babel}
+\RequirePackage{textcomp}
+\RequirePackage[a4paper,left=25mm,right=20mm,top=30mm,textheight=236mm,
+  headheight=0pt,headsep=0pt,footskip=0pt]{geometry}
+\RequirePackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\RequirePackage{xcolor,graphicx,array,fp,etoolbox,ifthen,url,tikz}
+% Seitenzahl gesamt ohne lastpage-Paket (nicht installiert): Label am Ende
+\AtEndDocument{\label{LastPage}}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\raggedright
+\setlength{\topskip}{3.2mm}
+
+\newcommand{\lxbody}{\fontsize{10pt}{14.2pt}\selectfont}
+\newcommand{\lxsmall}{\fontsize{7.8pt}{8.5pt}\selectfont}
+\newcommand{\lxtitle}{\fontsize{14pt}{16pt}\selectfont}
+
+% \gapto{<mm>}: nächste Grundlinie genau <mm> unter der aktuellen.
+\newcommand{\gapto}[1]{\vspace{\dimexpr #1mm - \baselineskip\relax}}
+
+% \atpage{<anchor>}{<x mm>}{<y mm von oben>}{<Inhalt>}
+\newcommand{\atpage}[4]{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=#1, inner sep=0pt, outer sep=0pt]
+      at ([xshift=#2mm, yshift=-#3mm]current page.north west) {#4};
+  \end{tikzpicture}}
+
+% ---- Briefkopf (nur Seite 1) --------------------------------
+% #1 Titel, #2 Beschriftung der Nummer
+\newcommand{\lxletterhead}[2]{%
+  \ifHasLogo
+    \atpage{north west}{25}{9.9}{\includegraphics[width=62.3mm]{logo.png}}%
+  \else
+    \atpage{base west}{25}{22}{\fontsize{26pt}{28pt}\selectfont\bfseries\shortName}%
+  \fi
+  \atpage{base east}{190}{14.4}{\lxtitle #1}%
+  \atpage{base east}{190}{21.4}{\lxbody
+    \begin{tabular}[t]{@{}r@{}>{\raggedleft\arraybackslash}p{33.6mm}@{}}
+      #2: & \invoiceReference\\
+      \ifdefempty{\customerNumber}{}{Kundennr.: & \customerNumber\\}%
+      Datum: & \invoiceDate\\
+      Lieferdatum: & \ifHasServiceDateNote\serviceDateNote\else\invoiceDate\fi\\
+    \end{tabular}}%
+  % Rücksendezeile, unterstrichen über 85 mm
+  \atpage{base west}{25}{52.4}{\parbox[t]{85mm}{\raggedright\lxsmall
+    \senderFirm, \senderStreet, \senderZIP\ \senderCity\par
+    \nointerlineskip\vspace{0.1mm}\rule{85mm}{0.4pt}}}%
+  % Anschriftfeld
+  \atpage{base west}{25}{63.4}{\parbox[t]{85mm}{\fontsize{10pt}{12pt}\selectfont
+    \ifdefempty{\customerCompany}{}{\customerCompany\\}%
+    \ifdefempty{\customerName}{}{\customerName\\}%
+    \customerStreet\\
+    \customerZIP\ \customerCity}}%
+  % Absenderblock rechts (voller Firmenname, § 14 Abs. 4 Nr. 1 UStG)
+  \atpage{base east}{190}{51.0}{\parbox[t]{70mm}{\raggedleft\lxbody
+    \senderCompany\\ \senderStreet\\ \senderZIP\ \senderCity}}%
+}
+
+% ---- Fußzeile + Falzmarken (jede Seite) --------------------
+\newcommand{\lxfooter}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \draw[line width=0.3pt, black!70]
+      ([xshift=4.6mm, yshift=-105mm]current page.north west) -- ++(3.5mm,0)
+      ([xshift=4.6mm, yshift=-210mm]current page.north west) -- ++(3.5mm,0);
+  \end{tikzpicture}%
+  \atpage{base west}{25.1}{275.9}{\parbox[t]{55mm}{\lxsmall
+    \senderFirm\\ \senderStreet\\ \senderZIP\ \senderCity}}%
+  \atpage{base west}{81.9}{275.9}{\parbox[t]{55mm}{\lxsmall
+    Steuernummer: \taxID
+    \ifdefempty{\vatID}{}{\\USt-IdNr.: \vatID}}}%
+  \atpage{base west}{138.6}{275.9}{\parbox[t]{52mm}{\lxsmall
+    \accountRCPT\\ \accountBankName\\ IBAN: \accountIBAN
+    \ifdefempty{\accountBIC}{}{\\BIC: \accountBIC}}}%
+  \atpage{base}{107.6}{289.7}{\lxsmall Seite \thepage/\pageref{LastPage}}%
+}
+\makeatletter
+\def\ps@lexware{\def\@oddhead{}\def\@evenhead{}%
+  \def\@oddfoot{\lxfooter}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{lexware}
+
+% ---- Tabelle ------------------------------------------------
+% Zellenhöhe über Struts je Zelle; \lxH/\lxD werden zwischen den
+% Zeilen per \noalign gesetzt (Kopf 5,6/3,2 mm, Position 5,4/3,0 mm).
+\setlength{\tabcolsep}{2mm}
+\setlength{\arrayrulewidth}{0.5pt}
+\renewcommand{\arraystretch}{1}
+\newlength{\lxH}\newlength{\lxD}
+\newcommand{\lxrow}[2]{\noalign{\global\lxH=#1mm\global\lxD=#2mm}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash\rule{0pt}{\lxH}}p{#1}<{\rule[-\lxD]{0pt}{0pt}}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash\rule{0pt}{\lxH}}p{#1}<{\rule[-\lxD]{0pt}{0pt}}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash\rule{0pt}{\lxH}}p{#1}<{\rule[-\lxD]{0pt}{0pt}}}
+% Innenbreite einer Spalte mit Außenmaß #1 (Rand zu Rand)
+\newcommand{\cw}[1]{\dimexpr #1mm - 2\tabcolsep\relax}
+
+% Positionsnotiz (vom Go-Layer in die Beschreibung eingebettet):
+% Bezeichnung fett, Notiz normal darunter.
+\protected\def\FeeNote#1{\newline{\normalfont #1}}
+% Kopfzelle: fett, ohne Umbruch ("Einzel €" passt in Lexwares 13,3 mm knapp)
+\newcommand{\lxhead}[1]{\mbox{\bfseries #1}}
+% Tabellenoberkante 6,6 mm unter der letzten Textgrundlinie (RE0044/RE0048)
+\newcommand{\lxtablegap}{\vspace{\dimexpr 6.6mm - \prevdepth\relax}\nointerlineskip}
+
+\newcounter{itemnum}
+\newcommand{\allFeeRows}{}
+\newcommand{\ProjectTitle}[1]{\gdef\theProjectTitle{#1}}
+\gdef\theProjectTitle{}
+\newcommand{\LDpercent}{}\newcommand{\LDamount}{}\def\LDcents{0}
+\newcommand{\LineDiscount}[3]{\gdef\LDpercent{#1}\gdef\LDcents{#2}\gdef\LDamount{#3}}
+
+% Zahlungs- und Schlussblock (ohne Abstand davor)
+\newcommand{\lxclosing}{%
+  \ifdefempty{\invoiceClosing}{}{\gapto{6.7}\invoiceClosing\par}}
+\endinput

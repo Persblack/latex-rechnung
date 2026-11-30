@@ -1,0 +1,39 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{lexware}
+
+% Lieferschein: Pos | Bezeichnung | Menge | Einheit (Außenmaße aus LS0011)
+\newcommand{\Fee}[4]{%
+  \stepcounter{itemnum}%
+  \edef\curRow{%
+    \the\value{itemnum} & \noexpand\bfseries #1 &
+    \noexpand\fmtqty{#3} & #4\noexpand\\}%
+  \expandafter\gappto\expandafter\allFeeRows\expandafter{\curRow}%
+  \gdef\LDpercent{}\gdef\LDcents{0}\gdef\LDamount{}}
+
+\begin{document}
+\input{_data.tex}
+\input{_invoice.tex}
+\lxbody
+
+\vspace*{\dimexpr 101.3mm - 30mm - \topskip - \baselineskip\relax}%
+\lxletterhead{Lieferschein}{Lieferscheinnr.}%
+\ifHasProjectTitle\theProjectTitle\par\gapto{5.0}\fi
+\ifdefempty{\invoiceSalutation}{}{\invoiceSalutation\par\gapto{5.0}}%
+\invoiceText\par
+
+\lxtablegap
+\noindent
+\begin{tabular}{|C{\cw{11.5}}|L{\dimexpr\cw{118.0} - 5\arrayrulewidth\relax}|R{\cw{16.9}}|R{\cw{18.6}}|}
+\hline
+\lxrow{5.6}{3.2}%
+\lxhead{Pos.} & \lxhead{Bezeichnung} & \lxhead{Menge} & \lxhead{Einheit}\\
+\hline
+\lxrow{5.4}{3.0}%
+\allFeeRows
+\hline
+\end{tabular}\par
+
+\vspace{\dimexpr 7.4mm - 3.2mm\relax}
+Lieferung frei Haus.\par
+\lxclosing
+\end{document}

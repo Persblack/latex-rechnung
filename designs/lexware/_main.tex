@@ -1,0 +1,96 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{lexware}
+
+% Rechnung: Pos | Bezeichnung | Menge | Einheit | Einzel € | Gesamt €
+% Außenmaße aus RE0044 (Summe 165 mm = Satzbreite).
+\FPset{\invoiceSubtotal}{0}
+\newcommand{\Fee}[4]{%
+  \stepcounter{itemnum}%
+  \FPmul{\myLineTot}{#2}{#3}%
+  \FPround{\myLineTotR}{\myLineTot}{2}%
+  \edef\curRow{%
+    \the\value{itemnum} & \noexpand\bfseries #1 &
+    \noexpand\fmtqty{#3} & #4 &
+    \noexpand\fmtmoney{#2} & \noexpand\fmtmoney{\myLineTotR}\noexpand\\}%
+  \expandafter\gappto\expandafter\allFeeRows\expandafter{\curRow}%
+  \ifnum\LDcents=0 \else
+    \edef\curRow{%
+      & Nachlass\ifx\LDpercent\empty\else\space\LDpercent\,\%\fi & & & &
+      $-$\noexpand\fmtmoney{\LDamount}\noexpand\\}%
+    \expandafter\gappto\expandafter\allFeeRows\expandafter{\curRow}%
+    \gdef\LDpercent{}\gdef\LDcents{0}\gdef\LDamount{}%
+  \fi}
+
+% Summenzeile: Beschriftung über 5 Spalten, Betrag in der letzten
+\newcommand{\SumRow}[4]{% H, D, Label, Betrag
+  \lxrow{#1}{#2}%
+  \multicolumn{5}{|L{\dimexpr 140.6mm - 2\tabcolsep - 5\arrayrulewidth\relax}|}{#3} & #4\\}
+
+\begin{document}
+\input{_data.tex}
+\input{_invoice.tex}
+\lxbody
+
+% erste Grundlinie auf 101,3 mm
+\vspace*{\dimexpr 101.3mm - 30mm - \topskip - \baselineskip\relax}%
+\lxletterhead{Rechnung}{Rechnungsnr.}%
+\ifHasProjectTitle\theProjectTitle\par\gapto{5.0}\fi
+\ifdefempty{\invoiceSalutation}{}{\invoiceSalutation\par\gapto{5.0}}%
+\invoiceText\par
+
+% Summenzeilen vorab wählen: ein \if in der Tabelle stünde vor dem
+% \noalign der Zeilenhöhe und bricht den Satz ab.
+\renewcommand{\VatBreakdownRow}[4]{\SumRow{5.1}{1.6}{Umsatzsteuer #1 \%}{\fmtmoney{#3}}}%
+\ifHasAnyVat
+  \def\lxSumRows{\SumRow{5.6}{1.6}{Zwischensumme (netto)}{\fmtmoney{\NetTotal}}%
+    \VatBreakdownRows
+    \SumRow{6.9}{3.9}{\bfseries Gesamtbetrag}{\bfseries\fmtmoney{\GrossTotal}}}
+\else
+  \def\lxSumRows{\SumRow{5.6}{3.9}{\bfseries Gesamtbetrag}{\bfseries\fmtmoney{\NetTotal}}}
+\fi
+\ifHasOffset
+  \appto\lxSumRows{\SumRow{5.6}{1.6}{abzgl. \offsetLabel}{$-$\fmtmoney{\offsetAmount}}%
+    \SumRow{6.9}{3.9}{\bfseries Zahlbetrag}{\bfseries\fmtmoney{\payableTotal}}}
+\fi
+
+\lxtablegap
+\noindent
+\begin{tabular}{|C{\cw{11.5}}|L{\dimexpr\cw{79.0} - 7\arrayrulewidth\relax}|R{\cw{16.4}}|R{\cw{16.4}}|R{\cw{17.3}}|R{\cw{24.4}}|}
+\hline
+\lxrow{5.6}{3.2}%
+\lxhead{Pos.} & \lxhead{Bezeichnung} & \lxhead{Menge} & \lxhead{Einheit} &
+  \lxhead{Einzel \texteuro} & \lxhead{Gesamt \texteuro}\\
+\hline
+\lxrow{5.4}{3.0}%
+\allFeeRows
+\hline
+\lxSumRows
+\hline
+\end{tabular}\par
+
+% Zahlungsbedingung: Grundlinie 7,4 mm unter der Tabellenunterkante
+\vspace{\dimexpr 7.4mm - 3.2mm\relax}
+\ifHasAnyVat\else Gemäß \S\,19 UStG wird keine Umsatzsteuer berechnet.\par\gapto{6.7}\fi
+\ifPaymentTransfer
+  \ifthenelse{\equal{\payDate}{\invoiceDate}\OR\equal{\payDate}{}}%
+    {Zahlbar sofort, rein netto}{Zahlbar ohne Abzug bis zum \payDate.}\par
+\fi
+\ifPaymentCashDue Bitte zahlen Sie den Betrag bar bei Übergabe.\par\fi
+\ifPaymentCashPaid Betrag dankend in bar erhalten am \cashPaidDate.\par\fi
+\ifShowWarrantyExcluded\gapto{6.7}Der Verkauf erfolgt unter Ausschluss jeglicher Gewährleistung.\par\fi
+\ifShowRetentionOfTitle\gapto{6.7}Die Ware bleibt bis zur vollständigen Bezahlung unser Eigentum.\par\fi
+\ifShowLateFeeWarning\gapto{6.7}Bei Zahlungsverzug berechnen wir Verzugszinsen nach \S\S\,286, 288 BGB.\par\fi
+\lxclosing
+
+% Girocode-Kasten (80 x 20,6 mm, Oberkante 6,4 mm unter der letzten Grundlinie)
+\ifShowQR\ifPaymentCashPaid\else\ifHasQRFile
+  \vspace{\dimexpr 6.4mm - 0.75mm\relax}\nointerlineskip
+  \begin{tikzpicture}
+    \draw[black!25, line width=0.6pt, rounded corners=1mm] (0,0) rectangle (80mm,20.6mm);
+    \node[anchor=base west, inner sep=0pt] at (2.9mm,13.9mm) {\bfseries Überweisen per Code};
+    \node[anchor=base west, inner sep=0pt] at (2.9mm, 8.9mm) {Ganz bequem Code mit der};
+    \node[anchor=base west, inner sep=0pt] at (2.9mm, 4.0mm) {Banking-App scannen.};
+    \node[anchor=north west, inner sep=0pt] at (61.8mm,18.0mm) {\includegraphics[width=15.7mm]{epc-qr.png}};
+  \end{tikzpicture}\par
+\fi\fi\fi
+\end{document}
