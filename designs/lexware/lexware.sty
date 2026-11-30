@@ -57,8 +57,11 @@
       Lieferdatum: & \ifHasServiceDateNote\serviceDateNote\else\invoiceDate\fi\\
     \end{tabular}}%
   % Rücksendezeile, unterstrichen über 85 mm
-  \atpage{base west}{25}{52.4}{\parbox[t]{85mm}{\raggedright\lxsmall
-    \senderFirm, \senderStreet, \senderZIP\ \senderCity\par
+  % Rücksendezeile einzeilig: ist sie breiter als das 85-mm-Feld, wird sie
+  % auf 85 mm verkleinert statt umbrochen (Rico 30.11.2026).
+  \atpage{base west}{25}{55.4}{\parbox[t]{85mm}{\lxsmall
+    \sbox0{\senderFirm, \senderStreet, \senderZIP\ \senderCity}%
+    \ifdim\wd0>85mm\resizebox{85mm}{!}{\usebox0}\else\usebox0\fi\par
     \nointerlineskip\vspace{0.1mm}\rule{85mm}{0.4pt}}}%
   % Anschriftfeld
   \atpage{base west}{25}{63.4}{\parbox[t]{85mm}{\fontsize{10pt}{12pt}\selectfont
@@ -66,9 +69,6 @@
     \ifdefempty{\customerName}{}{\customerName\\}%
     \customerStreet\\
     \customerZIP\ \customerCity}}%
-  % Absenderblock rechts (voller Firmenname, § 14 Abs. 4 Nr. 1 UStG)
-  \atpage{base east}{190}{51.0}{\parbox[t]{70mm}{\raggedleft\lxbody
-    \senderCompany\\ \senderStreet\\ \senderZIP\ \senderCity}}%
 }
 
 % ---- Fußzeile + Falzmarken (jede Seite) --------------------
